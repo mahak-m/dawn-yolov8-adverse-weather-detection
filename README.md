@@ -1,14 +1,21 @@
 # Class-Weighted Classification Loss for Object Detection Under Adverse Weather Conditions
 
-**CSC490 (Machine Learning for Vision) - University of Toronto**
+**CSC490 (Machine Learning for Vision) | University of Toronto**
 
 ## Overview
 
-This project investigates vehicle detection under adverse weather conditions using YOLOv8 and the DAWN (Detection in Adverse Weather Nature) dataset.
+This project investigates whether class-weighted classification loss can improve object detection performance on underrepresented object categories in adverse weather conditions.
 
-Our work focuses on addressing class imbalance in adverse-weather vehicle detection. Since some object categories appear significantly more frequently than others, a model may perform better on common classes while struggling to detect underrepresented categories.
+We use YOLOv8, a one-stage object detection model, and the DAWN (Detection in Adverse Weather Nature) dataset, which contains real-world road images captured under fog, rain, snow, and sand conditions.
 
-To address this challenge, we investigate a class-weighted classification loss for YOLOv8, assigning greater importance to underrepresented classes during training.
+The DAWN dataset exhibits significant class imbalance, with cars accounting for a large proportion of annotations while categories such as bicycles and motorcycles are underrepresented. This imbalance can affect how effectively a model detects less frequent object categories.
+
+To address this challenge, we implement and evaluate two class-weighting strategies for YOLOv8's classification loss:
+
+- **Inverse Square-Root Frequency Weighting**
+- **Inverse Frequency Weighting**
+
+We compare both approaches against a standard YOLOv8 baseline to investigate their effects on overall detection performance and individual object categories.
 
 ## Team
 
@@ -18,17 +25,25 @@ To address this challenge, we investigate a class-weighted classification loss f
 
 ## Problem
 
-Object detection becomes more challenging under adverse weather conditions such as fog, rain, snow, and sandstorms. Reduced visibility, poor image quality, and occlusion can make objects harder to detect.
+Object detection under adverse weather conditions presents several challenges. Fog, rain, snow, and sandstorms can reduce visibility, degrade image quality, and introduce occlusion, making objects more difficult to detect.
 
-In addition to these challenges, the DAWN dataset contains an imbalanced distribution of object categories. Common classes, particularly cars, account for a large proportion of the annotations, while categories such as bicycles and motorcycles are underrepresented.
+Class imbalance introduces an additional challenge. Models trained on imbalanced datasets may favour frequently occurring categories and struggle to recognize underrepresented classes.
 
-Our project investigates whether modifying YOLOv8's classification loss can improve detection performance on these less frequent classes.
+Our research question is:
 
-## Baseline
+**Can class-weighted classification loss improve YOLOv8's object detection performance on underrepresented classes in the DAWN adverse-weather dataset?**
 
-Our baseline model is YOLOv8, a one-stage object detection architecture that predicts object bounding boxes, class labels, and confidence scores. We use pretrained YOLOv8 weights and fine-tune the model on the DAWN dataset.
+## Baseline Model
 
-**Framework**: [Ultralytics YOLOv8](https://github.com/ultralytics/ultralytics)
+Our baseline uses pretrained YOLOv8 weights, fine-tuned on the DAWN dataset.
+
+YOLOv8 is a one-stage object detection architecture that predicts:
+
+- Object bounding boxes
+- Predicted class labels
+- Detection confidence scores
+
+**Framework**: [Ultralytics YOLO](https://github.com/ultralytics/ultralytics)
 
 **Documentation**: [YOLOv8 Documentation](https://docs.ultralytics.com/models/yolov8/)
 
@@ -36,45 +51,140 @@ Our baseline model is YOLOv8, a one-stage object detection architecture that pre
 
 We use the DAWN (Detection in Adverse Weather Nature) dataset, which contains real-world road images captured under different adverse weather conditions.
 
-The dataset includes four weather conditions: fog, rain, snow, and sand.
-
-It contains annotated object categories such as cars, trucks, buses, bicycles, motorcycles, and people.
+The dataset consists of four adverse weather conditions: fog, rain, snow, and sand. It contains six annotated object categories: car, truck, bus, bicycle, motorcycle, and person. In total, the dataset includes 1,027 images and 7,845 annotated objects, with a highly imbalanced distribution across object categories.
 
 **Dataset:** [DAWN — Detection in Adverse Weather Nature](https://www.kaggle.com/code/aaditya2002/dawn-dataset-yolov8)
 
-## Proposed Improvement: Class-Weighted Classification Loss
+## Methodology: Class-Weighted Classification Loss
 
-Our main extension modifies YOLOv8's classification loss to account for the imbalance in object category frequencies.
+We investigate whether modifying YOLOv8's classification loss can improve detection performance on underrepresented object categories.
 
 ### 1. Class Distribution Analysis
 - Analyze the frequency of each object category in the training dataset.
 - Identify underrepresented classes.
 - Calculate class weights based on category frequencies.
 
-### 2. Modified Classification Loss
-- Incorporate class weights into YOLOv8's classification loss.
-- Assign greater weights to underrepresented classes and lower weights to more frequent classes.
-- Investigate whether this encourages the model to learn better representations of less frequent categories.
+### 2. Class-Weighting Strategies
+
+We evaluate two weighting strategies:
+
+**Inverse Square-Root Frequency Weighting**
+
+Assigns weights inversely proportional to the square root of each class frequency. This provides a more moderate adjustment for class imbalance.
+
+**Inverse Frequency Weighting**
+
+Assigns weights inversely proportional to class frequency, giving greater emphasis to underrepresented categories.
+
+Both strategies incorporate class weights into YOLOv8's classification loss during training.
 
 ### 3. Model Training
 
-We compare the original YOLOv8 baseline against the modified class-weighted model using consistent dataset splits and comparable training configurations.
+We train and compare three YOLOv8 configurations:
+
+| Configuration | Description |
+|---|---|
+| Baseline YOLOv8 | Standard classification loss |
+| Inverse Square-Root Weighted YOLOv8 | Classification loss with inverse square-root frequency weights |
+| Inverse-Frequency Weighted YOLOv8 | Classification loss with inverse frequency weights |
+
+The configurations use consistent dataset splits and comparable training settings to support a fair evaluation.
 
 ## Evaluation
 
 We evaluate model performance using standard object detection metrics:
 
-- **Precision**: Proportion of predicted detections that are correct.
-- **Recall**: Proportion of ground-truth objects successfully detected.
-- **mAP@50**: Mean Average Precision at an IoU threshold of 0.50.
-- **mAP@50–95**: Mean Average Precision across IoU thresholds from 0.50 to 0.95.
-- **Per-class AP**: Detection performance for individual object categories.
+- **Precision:** Proportion of predicted detections that are correct.
+- **Recall:** Proportion of ground-truth objects successfully detected.
+- **mAP@50:** Mean Average Precision at an IoU threshold of 0.50.
+- **mAP@50–95:** Mean Average Precision across IoU thresholds from 0.50 to 0.95.
+- **Per-class AP:** Detection performance for individual object categories.
 
-Our comparisons focus on:
-- Original YOLOv8 baseline
-- YOLOv8 with class-weighted classification loss
+### Overall Model Comparison
 
-We pay particular attention to performance changes in underrepresented categories to determine whether class weighting improves detection without significantly compromising performance on common classes.
+The following table presents the validation results from our three trained configurations.
+
+| Model | Precision | Recall | mAP@50 | mAP@50–95 |
+|---|---:|---:|---:|---:|
+| Baseline YOLOv8 | 63.72% | **62.92%** | 61.23% | **39.36%** |
+| Inverse Square-Root Weighted | 75.20% | 53.27% | **62.69%** | 37.32% |
+| Inverse-Frequency Weighted | **78.49%** | 52.11% | 61.97% | 37.15% |
+
+### Results and Observations
+
+- **Highest mAP@50:** Inverse Square-Root Weighted YOLOv8 achieved 62.69%, compared with 61.23% for the baseline.
+- **Highest precision:** Inverse-Frequency Weighted YOLOv8 achieved 78.49%.
+- **Highest recall:** The baseline achieved 62.92%.
+- **Highest mAP@50–95:** The baseline achieved 39.36%.
+
+Overall, class weighting increased precision and produced a modest improvement in mAP@50, particularly with inverse square-root weighting. However, both weighted configurations experienced lower recall and mAP@50–95 compared with the baseline.
+
+These findings highlight a trade-off between precision and recall. Class weighting also produced different effects across individual object categories, demonstrating that improvements for underrepresented classes are not necessarily consistent across all evaluation metrics.
+
+## Interactive Detection Demo
+
+We provide an interactive Gradio application that allows users to test and compare the three trained YOLOv8 configurations.
+
+Features include:
+
+- Upload an image for object detection.
+- Select an individual model or compare all three models.
+- Adjust confidence and IoU thresholds.
+- View annotated detection results.
+- Inspect predicted object classes, confidence scores, and bounding boxes.
+- Compare validation performance across all three configurations.
+
+The application runs inference using the selected trained model checkpoints.
+
+**Note:** Predictions on uploaded images are qualitative demonstrations and are separate from the validation metrics reported above.
+
+
+### Running the GUI Locally
+
+1. Clone the repository:
+
+```bash
+git clone https://github.com/mahak-m/dawn-yolov8-adverse-weather-detection.git
+cd dawn-yolov8-adverse-weather-detection
+```
+
+2. Install the required dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+3. Ensure the trained YOLOv8 model checkpoints are available. Update the model paths in `app/gradio_app.py` if necessary:
+
+```python
+MODELS = {
+    "Baseline YOLOv8": "path/to/baseline/best.pt",
+    "Inverse Square-Root Weighted YOLOv8": "path/to/weighted_sqrt/best.pt",
+    "Inverse-Frequency Weighted YOLOv8": "path/to/weighted_inverse/best.pt"
+}
+```
+
+4. Launch the Gradio application:
+
+```bash
+python app/gradio_app.py
+```
+
+5. Open the local URL displayed in the terminal (typically `http://127.0.0.1:7860`) to access the GUI.
+
+**Note:** The trained model checkpoints are required to run inference. They must be downloaded or placed in the specified paths before launching the application.
+
+### Running the GUI in Google Colab
+
+To run the interactive GUI through Google Colab:
+
+1. Open the project notebook in Google Colab.
+2. Run **Part 9: Results** to evaluate and compare the trained models.
+3. Run **Part 10: Running the GUI** to launch the Gradio application.
+
+The application uses `share=True` to generate a public Gradio link. Open the generated `gradio.live` URL to access the interactive GUI.
+
+**Note:** The public link remains accessible only while the Google Colab runtime and Gradio application are running.
 
 ## Repository Structure
 
@@ -92,9 +202,29 @@ dawn-yolov8-adverse-weather-detection/
 ├── app/
 │   └── app.py
 │
-├── configs/
-│   └── data.yaml
-│
 └── requirements.txt
 ```
+## Technologies
 
+- **Programming Language:** Python
+- **Object Detection:** YOLOv8, Ultralytics
+- **Deep Learning:** PyTorch
+- **Data Processing:** NumPy, Pandas
+- **Visualization:** Matplotlib
+- **Interactive Demo:** Gradio
+- **Environment:** Google Colab
+
+## Limitations
+
+- The DAWN dataset has a limited number of images and an imbalanced class distribution.
+- Performance improvements vary across object categories and evaluation metrics.
+- Class weighting can introduce a precision–recall trade-off.
+- Validation results may not fully represent performance on unseen real-world adverse weather images.
+
+## Conclusion
+
+This project evaluates two class-weighting strategies for addressing class imbalance in YOLOv8 object detection under adverse weather conditions.
+
+Our results show that inverse square-root weighting achieves the highest overall mAP@50, while inverse-frequency weighting achieves the highest precision. However, the baseline retains the highest recall and mAP@50–95.
+
+These findings suggest that class-weighted classification loss can influence detection performance on underrepresented categories, but its effectiveness depends on the weighting strategy and evaluation metric.
