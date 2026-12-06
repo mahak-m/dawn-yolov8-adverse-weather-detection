@@ -224,8 +224,9 @@ dawn-yolov8-adverse-weather-detection/
 │   └── weighted_inverse.pt
 │
 ├── results/
-│   ├── multiseed_results.csv
+│   ├── multi_seed_summary.csv
 │   └── matched_threshold_f1.csv
+|
 │
 ├── evaluate.py
 ├── README.md
