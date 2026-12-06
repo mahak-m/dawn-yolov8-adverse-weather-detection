@@ -166,17 +166,17 @@ Future work could explore:
 
 ### Training and Experiments
 
-The training and evaluation notebook is `notebooks/01_train_and_evaluate.ipynb`. Open it in Google Colab (T4 GPU recommended) and run the cells to reproduce the experiments: data preparation, class-weight calculation, training for $\alpha \in \{0, 0.5, 1\}$ with seeds 108, 42, and 7, and the evaluation analyses.
+The training and evaluation notebook is `notebooks/01_train_and_evaluate.ipynb`. Open it in Google Colab (T4 GPU recommended) and run the cells to reproduce the experiments: data preparation, class-weight calculation, training for α ∈ {0, 0.5, 1} with seeds 108, 42, and 7, and the evaluation analyses.
 
 ### Evaluation
 
-`evaluate.py` evaluates a trained model on the validation set. Per-seed and averaged metrics used in the report are saved in `results/` (`multiseed_results.csv`, `matched_threshold_f1.csv`).
+`evaluate.py` evaluates a trained model on the validation set. The per-seed and averaged metrics used in the report are saved in `results/` (`multiseed_results.csv` and `matched_threshold_f1.csv`).
 
 ### Running the Gradio Interface
 
 The interface compares the three seed-108 models (baseline, inverse square-root, and inverse-frequency weighting). Their weights are included in `weights/`, so no Google Drive access is needed.
 
-**Option 1: Colab (no setup).** Open the demo notebook in `notebooks/02_gradio_demo.ipynb`, select a T4 GPU, and choose Runtime → Run all. Open the `gradio.live` link printed by the last cell. The link works only while the notebook is running.
+**Option 1: Colab (no setup).** Open `notebooks/02_gradio_demo.ipynb` in Colab, select a T4 GPU, and choose Runtime → Run all. Open the `gradio.live` link printed by the last cell, and keep that cell running while you use the app. The link works only while the notebook is running.
 
 **Option 2: Locally.**
 
@@ -192,6 +192,11 @@ The interface allows users to:
 - Select one model or compare all three side by side.
 - Adjust the confidence and IoU thresholds.
 - View annotated predictions, per-class detection counts, and a table of boxes and confidence scores.
+
+### Demo
+
+[Watch the demo video](https://drive.google.com/file/d/1R1dQ2qkoharuuT1bJcbtY_ILXEy5dJn8/view?usp=sharing)
+
 
 ## Project Structure
 
