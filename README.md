@@ -89,6 +89,14 @@ The following table reports the mean and standard deviation across completed tra
 
 The baseline achieved the highest average mAP@50 and mAP@50–95. Both weighted configurations had higher average precision but lower average recall than the baseline.
 
+### Multi-Seed Results CSV
+
+The multi-seed summary results are available in `results/multi_seed_summary.csv`.
+
+This CSV contains the mean and standard deviation for mAP@50, mAP@50–95, precision, and recall across the completed training runs for each class-weighting configuration. It also records the number of completed seeds and the corresponding seed values.
+
+
+
 ### Individual Run Results (Seed 108)
 
 | Metric | Baseline (α=0) | Inverse Square-Root (α=0.5) | Inverse Frequency (α=1) |
