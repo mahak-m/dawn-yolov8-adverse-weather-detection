@@ -164,54 +164,58 @@ Future work could explore:
 
 ## Running the Project
 
-### Requirements
-
-Install the required dependencies using:
-
-```bash
-pip install -r requirements.txt
-```
-
 ### Training and Experiments
 
-The training notebook is located in the `notebooks/` directory. Open it in Google Colab or a compatible Jupyter environment and run the cells to reproduce the experiments.
+The training and evaluation notebook is `notebooks/01_train_and_evaluate.ipynb`. Open it in Google Colab (T4 GPU recommended) and run the cells to reproduce the experiments: data preparation, class-weight calculation, training for $\alpha \in \{0, 0.5, 1\}$ with seeds 108, 42, and 7, and the evaluation analyses.
 
 ### Evaluation
 
-The repository includes an `evaluate.py` script for model evaluation.
+`evaluate.py` evaluates a trained model on the validation set. Per-seed and averaged metrics used in the report are saved in `results/` (`multiseed_results.csv`, `matched_threshold_f1.csv`).
 
 ### Running the Gradio Interface
 
-The Gradio application is located in `app/gradio_app.py`.
+The interface compares the three seed-108 models (baseline, inverse square-root, and inverse-frequency weighting). Their weights are included in `weights/`, so no Google Drive access is needed.
 
-Run the application using:
+**Option 1: Colab (no setup).** Open the demo notebook in `notebooks/02_gradio_demo.ipynb`, select a T4 GPU, and choose Runtime → Run all. Open the `gradio.live` link printed by the last cell. The link works only while the notebook is running.
+
+**Option 2: Locally.**
 
 ```bash
+git clone https://github.com/<you>/dawn-yolov8-adverse-weather-detection.git
+cd dawn-yolov8-adverse-weather-detection
+pip install -r requirements.txt
 python app/gradio_app.py
 ```
 
 The interface allows users to:
-- Upload an image.
-- Select a trained model.
-- Adjust the confidence threshold.
-- Adjust the IoU threshold.
-- View object detection predictions.
-
-Make sure the trained model weights are available at the paths expected by the application.
+- Upload an adverse-weather image.
+- Select one model or compare all three side by side.
+- Adjust the confidence and IoU thresholds.
+- View annotated predictions, per-class detection counts, and a table of boxes and confidence scores.
 
 ## Project Structure
 
 ```text
-project/
+dawn-yolov8-adverse-weather-detection/
 │
 ├── app/
 │   └── gradio_app.py
 │
 ├── notebooks/
-│   └── yolov8_baseline_and_weighted_loss.ipynb
+│   ├── 01_train_and_evaluate.ipynb
+│   └── 02_gradio_demo.ipynb
 │
-├── README.md
+├── weights/
+│   ├── baseline.pt
+│   ├── weighted_sqrt.pt
+│   └── weighted_inverse.pt
+│
+├── results/
+│   ├── multiseed_results.csv
+│   └── matched_threshold_f1.csv
+│
 ├── evaluate.py
+├── README.md
 └── requirements.txt
 ```
 
