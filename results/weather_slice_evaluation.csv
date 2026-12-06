@@ -1,0 +1,13 @@
+weather_slice,model,images,precision,recall,mAP50,mAP50-95
+fog,Baseline,35,0.7184,0.827,0.8567,0.6012
+fog,Inverse-Square-Root,35,0.8524,0.6553,0.7446,0.4892
+fog,Inverse-Frequency,35,0.7669,0.7213,0.8242,0.5344
+rain,Baseline,40,0.8405,0.7397,0.8058,0.4767
+rain,Inverse-Square-Root,40,0.8846,0.6326,0.7414,0.4773
+rain,Inverse-Frequency,40,0.7697,0.6221,0.6903,0.4231
+snow,Baseline,41,0.633,0.7122,0.7145,0.4947
+snow,Inverse-Square-Root,41,0.7065,0.7201,0.7377,0.5064
+snow,Inverse-Frequency,41,0.6128,0.7166,0.677,0.4583
+sand,Baseline,65,0.6726,0.4636,0.4832,0.3192
+sand,Inverse-Square-Root,65,0.7971,0.4673,0.5349,0.3383
+sand,Inverse-Frequency,65,0.7063,0.5183,0.5588,0.327
