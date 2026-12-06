@@ -33,19 +33,21 @@ There is no separate independent test set.
 
 ## Methodology
 
+
 We use a pretrained YOLOv8m model and modify only its classification loss to incorporate class weights.
 
 The class weights are calculated using:
 
-\[
+$$
 w_c = \left(\frac{N}{6n_c}\right)^\alpha
-\]
+$$
 
 where:
-- \(N\) is the total number of training instances
-- \(n_c\) is the number of training instances for class \(c\)
-- \(6\) is the total number of classes
-- \(\alpha\) controls the strength of class weighting
+- $N$ is the total number of training instances
+- $n_c$ is the number of training instances for class $c$
+- $6$ is the total number of classes
+- $\alpha$ controls the strength of class weighting
+
 
 We compare three configurations:
 
