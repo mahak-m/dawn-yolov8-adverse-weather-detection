@@ -1,4 +1,4 @@
-# Class-Weighted Classification Loss for Object Detection in Adverse Weather
+# Class-Weighted Classification Loss for Object Detection in Adverse Weather using YOLOv8 and DAWN
 
 Can class-weighted classification loss improve YOLOv8's detection of underrepresented road users (bicycles, motorcycles, buses) in adverse-weather images?
 
