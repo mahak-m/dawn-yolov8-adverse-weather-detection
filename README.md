@@ -1,241 +1,305 @@
-
 # Class-Weighted Classification Loss for Object Detection in Adverse Weather
 
-This project investigates whether class-weighted classification loss can improve object detection performance on underrepresented object categories in adverse weather conditions.
+Can class-weighted classification loss improve YOLOv8's detection of underrepresented road users (bicycles, motorcycles, buses) in adverse-weather images?
 
-We use the **DAWN (Detection in Adverse Weather Nature) dataset** and a pretrained **YOLOv8m** model to compare standard classification loss against inverse square-root and inverse-frequency class weighting.
+This project fine-tunes a COCO-pretrained **YOLOv8m** detector on the **DAWN** dataset and compares a standard classification loss against inverse square-root and inverse-frequency class weighting, controlled by a single tunable exponent α. Models are evaluated overall, per class, and per weather condition, across multiple random seeds.
 
-## Project Overview
+**Summary of findings:** class weighting shifted the precision–recall balance (higher precision, lower recall) but did **not** reliably improve overall mAP or rare-class detection.
 
-Object detection models can struggle with class imbalance because frequently occurring classes dominate training. This is especially challenging in adverse weather conditions, where certain object categories may have very few annotated examples.
+---
 
-Our project explores whether weighting the classification loss can improve detection performance for less frequent classes without significantly reducing overall model performance.
+## Table of Contents
+
+1. [Motivation](#motivation)
+2. [Dataset](#dataset)
+3. [Method](#method)
+4. [Experimental Setup](#experimental-setup)
+5. [Results](#results)
+6. [Key Findings](#key-findings)
+7. [Limitations](#limitations)
+8. [Future Work](#future-work)
+9. [Getting Started](#getting-started)
+10. [Interactive Demo](#interactive-demo)
+11. [Repository Structure](#repository-structure)
+12. [Team](#team)
+13. [References](#references)
+
+---
+
+## Motivation
+
+Object detectors for driver assistance and traffic monitoring must reliably detect all road users, yet performance degrades in fog, rain, snow, and sand. Adverse-weather datasets are also heavily imbalanced: in DAWN, cars make up roughly 83% of annotated objects, while bicycles and motorcycles together account for about 1%. Missing vulnerable road users such as cyclists and motorcyclists carries serious safety consequences.
+
+Up-weighting rare classes in the classification loss is a simple, widely used remedy, but its effect is uncertain. Too little weighting may change nothing; too much may inflate false detections or hurt common classes. This project tests that trade-off empirically on a small, imbalanced adverse-weather dataset.
 
 ## Dataset
 
-We use the [DAWN dataset](https://www.kaggle.com/datasets/shuvoalok/dawn-dataset), which contains road images captured under four adverse weather conditions:
+We use the [DAWN dataset](https://www.kaggle.com/datasets/shuvoalok/dawn-dataset) (Detection in Adverse Weather Nature; Kenk, 2020), obtained from Kaggle and documented on [Mendeley Data](https://doi.org/10.17632/766ygrbt8y.3).
 
-- Fog
-- Rain
-- Snow
-- Sand
+| Property | Value |
+|---|---|
+| Images | 1,027 |
+| Annotated objects | 7,845 |
+| Weather conditions | Fog, rain, snow, sand |
+| Classes | car, truck, bus, person, motorcycle, bicycle |
+| Train / validation split | 821 / 206 images (~80/20) |
 
-The dataset contains:
-- 1,027 images
-- 7,845 annotated objects
-- 6 object classes: car, truck, bus, person, motorcycle, and bicycle
+There is **no independent test set**; all reported metrics are computed on the validation split.
 
-The dataset was split into:
-- Training: 821 images
-- Validation: 206 images
+### Class distribution
 
-There is no separate independent test set.
+| Class | Train | Val | % of all |
+|---|---:|---:|---:|
+| car | 5,279 | 1,175 | 82.7 |
+| truck | 533 | 113 | 8.4 |
+| person | 364 | 113 | 5.7 |
+| bus | 128 | 33 | 2.0 |
+| motorcycle | 56 | 25 | 0.9 |
+| bicycle | 21 | 5 | 0.3 |
+| **Total** | **6,381** | **1,464** | **100** |
 
-## Methodology
+The most frequent class (car) has roughly 251× as many training instances as the least frequent (bicycle).
 
+## Method
 
-We use a pretrained YOLOv8m model and modify only its classification loss to incorporate class weights.
-
-The class weights are calculated using:
+We keep the YOLOv8m architecture unchanged and modify only the classification term of the loss. The total loss is
 
 $$
-w_c = \left(\frac{N}{6n_c}\right)^\alpha
+L_{total} = \lambda_{box} L_{box} + \lambda_{cls} L_{cls} + \lambda_{dfl} L_{dfl}
 $$
 
-where:
-- $N$ is the total number of training instances
-- $n_c$ is the number of training instances for class $c$
-- $6$ is the total number of classes
-- $\alpha$ controls the strength of class weighting
+with the default Ultralytics gains ($\lambda_{box}=7.5$, $\lambda_{cls}=0.5$, $\lambda_{dfl}=1.5$). The bounding-box loss and Distribution Focal Loss (DFL) are untouched.
 
+### Class-weighted BCE
 
-We compare three configurations:
+Each class's binary cross-entropy term is multiplied by a class weight $w_c$:
 
-| Model | Alpha | Description |
+$$
+L^{w}_{cls} = -\frac{1}{S}\sum_i \sum_{c=1}^{6} w_c \left[ y_{ic}\log p_{ic} + (1-y_{ic})\log(1-p_{ic}) \right]
+$$
+
+where $S$ is the sum of target scores (the effective number of positives). Setting all $w_c = 1$ recovers the baseline exactly, so any difference between models comes from the weights alone.
+
+### Class weights
+
+Weights are computed once from training-set counts:
+
+$$
+w_c = \left(\frac{N}{6\,n_c}\right)^{\alpha}, \qquad N=\sum_{c=1}^{6} n_c
+$$
+
+where $n_c$ is the number of training instances of class $c$, 6 is the number of classes, and $\alpha \ge 0$ controls weighting strength. Only training labels are used.
+
+| Configuration | α | Description |
 |---|---:|---|
 | Baseline | 0 | Standard classification loss |
-| Inverse Square-Root | 0.5 | Moderate class weighting |
-| Inverse Frequency | 1 | Stronger class weighting |
+| Inverse square-root | 0.5 | Moderate class weighting |
+| Inverse frequency | 1 | Strong class weighting |
 
-The bounding-box loss and Distribution Focal Loss (DFL) remain unchanged.
+| Class | Train count | α = 0 | α = 0.5 | α = 1 |
+|---|---:|---:|---:|---:|
+| car | 5,279 | 1.00 | 0.45 | 0.20 |
+| truck | 533 | 1.00 | 1.41 | 2.00 |
+| person | 364 | 1.00 | 1.71 | 2.92 |
+| bus | 128 | 1.00 | 2.88 | 8.31 |
+| motorcycle | 56 | 1.00 | 4.36 | 18.99 |
+| bicycle | 21 | 1.00 | 7.12 | 50.64 |
 
-### Training Configuration
+Two properties are worth noting. First, weights are **not renormalized**, so weighting also *down-weights* the most common class. Second, the spread grows quickly with α (largest-to-smallest ratio ≈ 16 at α = 0.5 versus ≈ 250 at α = 1), so bicycles receive a very strong and potentially noisy signal at α = 1. Because the weight multiplies the whole BCE term, it increases both the penalty for missing a class and the penalty for falsely predicting it; we did not isolate these two effects.
+
+## Experimental Setup
 
 | Parameter | Value |
 |---|---|
-| Model | YOLOv8m |
+| Model | YOLOv8m (COCO-pretrained, ~25.9M parameters) |
 | Epochs | 50 |
 | Image size | 640 × 640 |
 | Batch size | 16 |
+| Optimizer / LR | Ultralytics defaults (no manual tuning) |
+| Augmentation | Ultralytics defaults (mosaic, horizontal flip, color jitter) |
+| Checkpoint used | `best.pt` (best validation fitness) |
 | GPU | NVIDIA Tesla T4 |
-| Evaluation | Validation set |
+| Seeds | 108, 42, 7 |
 
-The baseline and inverse square-root configurations completed three random seeds (108, 42, and 7). The inverse-frequency configuration completed two random seeds (108 and 42).
+The baseline and inverse square-root configurations completed three seeds (108, 42, 7). The inverse-frequency configuration completed two (108, 42).
 
-## Experimental Results
+**Metrics:** mAP@50, mAP@50–95, precision, recall, per-class mAP@50, per-weather mAP@50, F1 at fixed confidence thresholds, and inference time.
 
-### Multi-Seed Results
+## Results
 
-The following table reports the mean and standard deviation across completed training runs.
+### Overall performance (mean ± std across completed seeds)
 
-| Metric | Baseline (α=0) | Inverse Square-Root (α=0.5) | Inverse Frequency (α=1)* |
+| Metric | Baseline (α = 0) | Inv. sqrt (α = 0.5) | Inv. frequency (α = 1)* |
 |---|---:|---:|---:|
-| mAP@50 | 0.609 ± 0.009 | 0.595 ± 0.028 | 0.607 ± 0.032 |
-| mAP@50–95 | 0.386 ± 0.004 | 0.372 ± 0.002 | 0.369 ± 0.008 |
-| Precision | 0.609 ± 0.025 | 0.712 ± 0.042 | 0.700 ± 0.004 |
-| Recall | 0.620 ± 0.045 | 0.518 ± 0.025 | 0.526 ± 0.026 |
+| mAP@50 | **0.609** ± 0.009 | 0.595 ± 0.028 | 0.607 ± 0.032 |
+| mAP@50–95 | **0.386** ± 0.004 | 0.372 ± 0.002 | 0.369 ± 0.008 |
+| Precision | 0.609 ± 0.025 | **0.712** ± 0.042 | 0.700 ± 0.004 |
+| Recall | **0.620** ± 0.045 | 0.518 ± 0.025 | 0.526 ± 0.026 |
 
-*The inverse-frequency configuration completed two seeds, while the other configurations completed three.*
+\*Two seeds only. Differences in mAP@50 are small relative to the standard deviations and do not establish a reliable difference between configurations.
 
-The baseline achieved the highest average mAP@50 and mAP@50–95. Both weighted configurations had higher average precision but lower average recall than the baseline.
+### Single run (seed 108)
 
-### Multi-Seed Results CSV
-
-The multi-seed summary results are available in `results/multi_seed_summary.csv`.
-
-This CSV contains the mean and standard deviation for mAP@50, mAP@50–95, precision, and recall across the completed training runs for each class-weighting configuration. It also records the number of completed seeds and the corresponding seed values.
-
-
-
-### Individual Run Results (Seed 108)
-
-| Metric | Baseline (α=0) | Inverse Square-Root (α=0.5) | Inverse Frequency (α=1) |
+| Metric | Baseline (α = 0) | Inv. sqrt (α = 0.5) | Inv. frequency (α = 1) |
 |---|---:|---:|---:|
-| mAP@50 | 0.606 | 0.625 | 0.629 |
-| mAP@50–95 | 0.388 | 0.374 | 0.375 |
-| Precision | 0.589 | 0.752 | 0.703 |
-| Recall | 0.652 | 0.542 | 0.544 |
+| mAP@50 | 0.606 | 0.625 | **0.629** |
+| mAP@50–95 | **0.388** | 0.374 | 0.375 |
+| Precision | 0.589 | **0.752** | 0.703 |
+| Recall | **0.652** | 0.542 | 0.544 |
 
-In this individual run, both weighted configurations achieved higher mAP@50 than the baseline. However, this improvement was not consistent across the multi-seed averages.
+In this run both weighted models achieved higher mAP@50, but the improvement did not hold across seeds, and the baseline retained the best mAP@50–95.
 
-### Rare-Class Performance
+### Rare-class performance (mAP@50)
 
-We also examined performance on underrepresented classes.
-
-| Class | Validation Instances | Baseline (α=0) | Inverse Square-Root (α=0.5) | Inverse Frequency (α=1)* |
+| Class | Val instances | Baseline (α = 0) | Inv. sqrt (α = 0.5) | Inv. frequency (α = 1)* |
 |---|---:|---:|---:|---:|
 | Bus | 33 | 0.403 | 0.407 | 0.352 |
 | Motorcycle | 25 | 0.565 | 0.523 | 0.555 |
 | Bicycle | 5 | 0.366 | 0.332 | 0.464 |
 
-*Inverse-frequency results are based on two completed seeds.*
+\*Two seeds only.
 
-The results do not show consistent improvements across all rare classes. Although inverse-frequency weighting achieved a higher bicycle mAP@50, this result should be interpreted cautiously because the validation set contains only five bicycle instances.
+No weighting scheme improved all rare classes. The higher bicycle mAP@50 at α = 1 should be interpreted cautiously, as the validation set contains only **five** bicycle instances.
 
-### Performance Across Weather Conditions
+### Performance by weather condition (mAP@50, seed 108)
 
-The following results are from seed 108.
-
-| Weather | Images | Baseline (α=0) | Inverse Square-Root (α=0.5) | Inverse Frequency (α=1) |
+| Weather | Val images | Baseline (α = 0) | Inv. sqrt (α = 0.5) | Inv. frequency (α = 1) |
 |---|---:|---:|---:|---:|
-| Fog | 44 | 0.846 | 0.801 | 0.825 |
-| Rain | 56 | 0.754 | 0.713 | 0.660 |
-| Snow | 41 | 0.715 | 0.738 | 0.677 |
-| Sand | 65 | 0.483 | 0.535 | 0.559 |
+| Fog | 44 | **0.846** | 0.801 | 0.825 |
+| Rain | 56 | **0.754** | 0.713 | 0.660 |
+| Snow | 41 | 0.715 | **0.738** | 0.677 |
+| Sand | 65 | 0.483 | 0.535 | **0.559** |
 
-### Inference Speed
+No configuration was best in every condition, and sand was the hardest for all three. This analysis uses a single seed and should be confirmed across multiple runs.
 
-Inference time was measured on an NVIDIA Tesla T4 GPU.
+### Precision–recall behavior (F1 at fixed confidence thresholds, seed 108)
 
-| Model | Average Inference Time per Image |
+| Confidence | α = 0 | α = 0.5 | α = 1 |
+|---:|---:|---:|---:|
+| 0.10 | 0.633 | 0.624 | 0.626 |
+| 0.25 | 0.590 | 0.624 | 0.626 |
+| 0.40 | 0.580 | 0.617 | 0.598 |
+
+At low confidence the models have similar F1; at higher thresholds the weighted models score higher. This is consistent with weighting changing confidence behavior, but each model peaks at a different threshold, so a fixed threshold is not an equivalent operating point across models.
+
+### Inference speed (Tesla T4)
+
+| Model | Avg. time per image |
 |---|---:|
-| Baseline (α=0) | 19.4 ms |
-| Inverse Square-Root (α=0.5) | 22.5 ms |
-| Inverse Frequency (α=1) | 20.1 ms |
+| Baseline (α = 0) | 19.4 ms |
+| Inverse square-root (α = 0.5) | 22.5 ms |
+| Inverse frequency (α = 1) | 20.1 ms |
+
+All configurations share the same architecture; class weights affect training only, so the timing differences likely reflect measurement variation.
 
 ## Key Findings
 
-- The baseline achieved the highest average overall mAP@50 and mAP@50–95 across the completed runs.
-- Class weighting increased average precision but reduced average recall.
-- Improvements in rare-class detection were inconsistent across classes.
-- The inverse-frequency configuration showed a higher bicycle mAP@50, but the validation set contained only five bicycle instances.
-- Results varied across random seeds, highlighting the importance of evaluating class-weighting methods across multiple runs.
+- The **baseline achieved the highest mean mAP@50 and mAP@50–95** across completed runs.
+- Class weighting **increased precision and reduced recall**, changing the precision–recall balance rather than improving overall detection.
+- **Rare-class gains were inconsistent**: weighting helped some classes in some runs but not reliably across classes or seeds.
+- Seed-to-seed variation was comparable to the differences between configurations, underscoring the need for repeated runs when evaluating imbalance methods on small datasets.
 
-Overall, class weighting changed the precision-recall balance but did not reliably improve overall detection performance or rare-class detection.
+Overall, adjusting class weights alone was not sufficient to reliably address severe class imbalance in this small adverse-weather dataset.
 
-## Limitations and Future Work
+## Limitations
 
-Some limitations of this project include:
+- DAWN is small and highly imbalanced, limiting what the model can learn about rare classes.
+- Rare-class validation counts are very small (5 bicycles, 25 motorcycles), making per-class metrics sensitive to individual predictions.
+- There is no independent test set; all metrics and threshold analyses use the validation split and may not generalize.
+- The inverse-frequency configuration completed only two seeds.
+- The per-weather and F1-threshold analyses use seed 108 only.
+- Weights are applied to the classification loss only; sampling, augmentation, and localization loss are unchanged.
+- The separate effects of weighting on false-positive and false-negative penalties were not isolated.
 
-- The relatively small size of the DAWN dataset.
-- The limited number of validation instances for underrepresented classes.
-- The absence of an independent test set.
-- The inverse-frequency configuration completed only two random seeds.
-- Class weighting was applied only to the classification loss.
+## Future Work
 
-Future work could explore:
-- Focal Loss and other imbalance-aware loss functions.
-- Data augmentation and oversampling for underrepresented classes.
-- Larger datasets with more examples of rare object categories.
-- Additional random seeds and independent test-set evaluation.
-- Combining class weighting with other imbalance-handling techniques.
+- Larger, more balanced datasets with more rare-class examples.
+- An independent test set and additional random seeds, including per-weather evaluation across seeds.
+- Other imbalance-aware methods: focal loss, class-balanced loss, repeat-factor sampling, and targeted rare-class augmentation or oversampling.
+- Combining loss weighting with sampling strategies.
 
-## Running the Project
+## Getting Started
 
-### Training and Experiments
+### Requirements
 
-The training and evaluation notebook is `notebooks/01_train_and_evaluate.ipynb`. Open it in Google Colab (T4 GPU recommended) and run the cells to reproduce the experiments: data preparation, class-weight calculation, training for α ∈ {0, 0.5, 1} with seeds 108, 42, and 7, and the evaluation analyses.
+- Python 3.9+
+- A CUDA-capable GPU is recommended for training (experiments used a Tesla T4)
+
+```bash
+git clone https://github.com/<your-username>/dawn-yolov8-adverse-weather-detection.git
+cd dawn-yolov8-adverse-weather-detection
+pip install -r requirements.txt
+```
+
+### Training and experiments
+
+Open `notebooks/01_train_and_evaluate.ipynb` in Google Colab (T4 GPU recommended) and run all cells. The notebook covers data preparation, class-weight calculation, training for α ∈ {0, 0.5, 1} with seeds 108, 42, and 7, and all evaluation analyses.
 
 ### Evaluation
 
-`evaluate.py` evaluates a trained model on the validation set. The per-seed and averaged metrics used in the report are saved in `results/` (`multiseed_results.csv` and `matched_threshold_f1.csv`).
+`evaluate.py` evaluates a trained model on the validation set. Per-seed and averaged metrics used in the report are saved in `results/`.
 
-### Running the Gradio Interface
+## Interactive Demo
 
-The interface compares the three seed-108 models (baseline, inverse square-root, and inverse-frequency weighting). Their weights are included in `weights/`, so no Google Drive access is needed.
+A Gradio interface compares the three seed-108 models (baseline, inverse square-root, inverse frequency). Weights are included in `weights/`, so no external downloads are required.
 
-**Option 1: Colab (no setup).** Open `notebooks/02_gradio_demo.ipynb` in Colab, select a T4 GPU, and choose Runtime → Run all. Open the `gradio.live` link printed by the last cell, and keep that cell running while you use the app. The link works only while the notebook is running.
+**Features**
 
-**Option 2: Locally.**
+- Upload an adverse-weather image
+- Run a single model or compare all three side by side
+- Adjust confidence and IoU thresholds
+- View annotated predictions, per-class detection counts, and a table of boxes with confidence scores
+
+**Option 1: Google Colab (no setup).** Open `notebooks/02_gradio_demo.ipynb`, select a T4 GPU, and choose *Runtime → Run all*. Open the `gradio.live` link printed by the last cell and keep that cell running while you use the app; the link is only active while the notebook runs.
+
+**Option 2: Run locally.**
 
 ```bash
-git clone https://github.com/<you>/dawn-yolov8-adverse-weather-detection.git
-cd dawn-yolov8-adverse-weather-detection
-pip install -r requirements.txt
 python app/gradio_app.py
 ```
 
-The interface allows users to:
-- Upload an adverse-weather image.
-- Select one model or compare all three side by side.
-- Adjust the confidence and IoU thresholds.
-- View annotated predictions, per-class detection counts, and a table of boxes and confidence scores.
+**Demo video:** [Watch on Google Drive](https://drive.google.com/file/d/1R1dQ2qkoharuuT1bJcbtY_ILXEy5dJn8/view?usp=sharing)
 
-### Demo
-
-[Watch the demo video](https://drive.google.com/file/d/1R1dQ2qkoharuuT1bJcbtY_ILXEy5dJn8/view?usp=sharing)
-
-
-## Project Structure
+## Repository Structure
 
 ```text
 dawn-yolov8-adverse-weather-detection/
-│
 ├── app/
-│   └── gradio_app.py
-│
+│   └── gradio_app.py                 # Gradio comparison interface
 ├── notebooks/
-│   ├── 01_train_and_evaluate.ipynb
-│   └── 02_gradio_demo.ipynb
-│
+│   ├── 01_train_and_evaluate.ipynb   # Training and evaluation
+│   └── 02_gradio_demo.ipynb          # Colab demo launcher
 ├── weights/
-│   ├── baseline.pt
-│   ├── weighted_sqrt.pt
-│   └── weighted_inverse.pt
-│
+│   ├── baseline.pt                   # α = 0 (seed 108)
+│   ├── weighted_sqrt.pt              # α = 0.5 (seed 108)
+│   └── weighted_inverse.pt           # α = 1 (seed 108)
 ├── results/
 │   ├── comparison_50ep_s108.csv
-│   └── matched_threshold_f1.csv
-│   └── multi_seed_summary.csv
+│   ├── matched_threshold_f1.csv
+│   ├── multi_seed_summary.csv
 │   └── weather_slice_evaluation.csv
-│
 ├── evaluate.py
-├── README.md
-└── requirements.txt
+├── requirements.txt
+└── README.md
 ```
 
-## Team Members
+`results/multi_seed_summary.csv` contains the mean and standard deviation of mAP@50, mAP@50–95, precision, and recall for each configuration, along with the number of completed seeds and their values.
+
+## Team
 
 - Madeeha Khan
 - Mahak Mishra
 - Samaah Abdullah
+
+University of Toronto
+
+## References
+
+- Kenk, M. (2020). *DAWN* (Version 3) [Data set]. Mendeley Data. https://doi.org/10.17632/766ygrbt8y.3
+- Jocher, G., Chaurasia, A., and Qiu, J. (2023). *Ultralytics YOLOv8*. https://github.com/ultralytics/ultralytics
+- Redmon, J., Divvala, S., Girshick, R., and Farhadi, A. (2016). You Only Look Once: Unified, Real-Time Object Detection. *CVPR*.
+- Lin, T.-Y., et al. (2014). Microsoft COCO: Common Objects in Context. *ECCV*.
+- Lin, T.-Y., Goyal, P., Girshick, R., He, K., and Dollár, P. (2017). Focal Loss for Dense Object Detection. *ICCV*.
+- Cui, Y., Jia, M., Lin, T.-Y., Song, Y., and Belongie, S. (2019). Class-Balanced Loss Based on Effective Number of Samples. *CVPR*.
+- Gupta, A., Dollár, P., and Girshick, R. (2019). LVIS: A Dataset for Large Vocabulary Instance Segmentation. *CVPR*.
+- Qian, K., Zhu, S., Zhang, X., and Li, L. E. (2021). Robust Multimodal Vehicle Detection in Foggy Weather Using Complementary LiDAR and Radar Signals. *CVPR*.
