@@ -1,22 +1,23 @@
-import os
 from pathlib import Path
 from functools import lru_cache
 from collections import Counter
 
 import gradio as gr
-import pandas as pd
 from PIL import Image
 from ultralytics import YOLO
 
 
 # --------------------------------------------------
-# MODEL CHECKPOINTS
+# MODEL CHECKPOINTS (relative to the repo root)
 # --------------------------------------------------
 
+BASE_DIR = Path(__file__).resolve().parent.parent   # repo root (app/ is one level down)
+WEIGHTS = BASE_DIR / "weights"
+
 MODELS = {
-    "Baseline YOLOv8": "/content/drive/MyDrive/csc490_runs/baseline_s108/weights/best.pt",
-    "Inverse Square-Root Weighted YOLOv8": "/content/drive/MyDrive/csc490_runs/weighted_sqrt_s108/weights/best.pt",
-    "Inverse-Frequency Weighted YOLOv8": "/content/drive/MyDrive/csc490_runs/weighted_inverse_s108/weights/best.pt",
+    "Baseline YOLOv8": str(WEIGHTS / "baseline.pt"),
+    "Inverse Square-Root Weighted YOLOv8": str(WEIGHTS / "weighted_sqrt.pt"),
+    "Inverse-Frequency Weighted YOLOv8": str(WEIGHTS / "weighted_inverse.pt"),
 }
 
 
@@ -27,7 +28,10 @@ MODELS = {
 @lru_cache(maxsize=3)
 def load_model(model_path):
     if not Path(model_path).exists():
-        raise FileNotFoundError(f"Model checkpoint not found: {model_path}")
+        raise FileNotFoundError(
+            f"Model checkpoint not found: {model_path}. "
+            "Make sure the three .pt files are in the weights/ folder."
+        )
 
     return YOLO(model_path)
 
@@ -60,18 +64,17 @@ def run_detection(image, selected_model, confidence, iou):
                 source=image,
                 conf=confidence,
                 iou=iou,
+                imgsz=640,
                 verbose=False
             )
 
             result = results[0]
 
-            # Generate annotated image
+            # Generate annotated image (BGR -> RGB)
             annotated = result.plot()
             annotated = Image.fromarray(annotated[:, :, ::-1])
 
-            gallery_images.append(
-                (annotated, model_name)
-            )
+            gallery_images.append((annotated, model_name))
 
             # Extract detections
             counts = Counter()
@@ -123,19 +126,17 @@ def run_detection(image, selected_model, confidence, iou):
 # GRADIO INTERFACE
 # --------------------------------------------------
 
-with gr.Blocks(title="Adverse Weather Vehicle Detection") as demo:
+with gr.Blocks(title="Adverse Weather Object Detection") as demo:
 
     gr.Markdown(
         """
-        # Vehicle Detection in Adverse Weather
+        # Object Detection in Adverse Weather
 
         ### Class-Weighted YOLOv8
 
         Upload an image captured in adverse weather conditions
-        and evaluate vehicle detection using three YOLOv8 configurations.
-
-        Compare standard classification loss against two
-        class-weighting strategies.
+        and compare detections from three YOLOv8 configurations:
+        the unweighted baseline and two class-weighting strategies.
         """
     )
 
@@ -192,15 +193,7 @@ with gr.Blocks(title="Adverse Weather Vehicle Detection") as demo:
     output_summary = gr.Markdown()
 
     output_table = gr.Dataframe(
-        headers=[
-            "Model",
-            "Class",
-            "Confidence",
-            "X1",
-            "Y1",
-            "X2",
-            "Y2"
-        ],
+        headers=["Model", "Class", "Confidence", "X1", "Y1", "X2", "Y2"],
         label="Detection Details",
         interactive=False,
         wrap=True
@@ -208,28 +201,19 @@ with gr.Blocks(title="Adverse Weather Vehicle Detection") as demo:
 
     detect_button.click(
         fn=run_detection,
-        inputs=[
-            input_image,
-            model_choice,
-            confidence,
-            iou
-        ],
-        outputs=[
-            output_gallery,
-            output_table,
-            output_summary
-        ]
+        inputs=[input_image, model_choice, confidence, iou],
+        outputs=[output_gallery, output_table, output_summary]
     )
 
     gr.Markdown(
         """
         ---
-        **Project:** Vehicle Detection in Adverse Weather
+        **Project:** Class-weighted YOLOv8 for object detection in adverse weather
 
         **Dataset:** DAWN (Detection in Adverse Weather Nature)
 
         **Models:** Baseline YOLOv8, Inverse Square-Root Weighted YOLOv8,
-        and Inverse-Frequency Weighted YOLOv8.
+        and Inverse-Frequency Weighted YOLOv8 (seed-108 checkpoints).
 
         **Note:** Image-level detection counts are not equivalent to
         validation metrics such as precision, recall, or mAP.
