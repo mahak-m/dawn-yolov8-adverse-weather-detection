@@ -288,9 +288,9 @@ dawn-yolov8-adverse-weather-detection/
 ## Team & Contributions
 
 ### Samaah Abdullah
-- **Data preprocessing**: Converted DAWN into YOLO format, mapped the six object classes to fixed class indices, created an 821/206 training-validation split, configured image resizing and augmentation, and calculated class weights to address class imbalance.
-- **Evaluation implementation**: Developed evaluate.py to assess model detection performance, analyze class-level results, and determine the optimal confidence thresholds based on the best F1 scores.
-- **Interactive demo**: Developed a Gradio interface that allows users to upload images, run individual models or compare all three models side by side, and adjust confidence and IoU thresholds to explore detection results.
+- **Data preprocessing**: converted DAWN into YOLO format, mapped the six object classes to fixed class indices, created an 821/206 training-validation split, configured image resizing and augmentation, and calculated class weights to address class imbalance.
+- **Evaluation implementation**: developed evaluate.py to assess model detection performance, analyze class-level results, and determine the optimal confidence thresholds based on the best F1 scores.
+- **Interactive demo**: developed a Gradio interface that allows users to upload images, run individual models or compare all three models side by side, and adjust confidence and IoU thresholds to explore detection results.
 
 ### Mahak Mishra
 - **Class-weighted loss implementation:** modified the YOLOv8 classification loss (BCE term) to apply per-class weights controlled by the exponent α, leaving the box and DFL losses unchanged; cleaned up and verified the implementation.
@@ -298,9 +298,9 @@ dawn-yolov8-adverse-weather-detection/
 - **Results:** produced the seed-108 overall metrics (mAP@50, mAP@50–95, precision, recall) and per-class metrics (mAP@50, precision, recall), exported to a CSV; identified the α = 0.5 vs. α = 1 trade-off on bus, motorcycle, and bicycle.
 
 ### Madeeha Khan
-- **Evaluation and analysis:** Evaluated model performance across weather conditions (fog, rain, snow, and sand) and inference speed.
-- **Multi-seed analysis:** Compiled results across multiple seeds using mean and standard deviation, and identified precision-recall trade-offs between weighted and unweighted models
-- **Conclusions:** Interpreted the experimental results in relation to the research question, including the finding that improvements observed in seed-108 results did not consistently hold across multiple seeds.
+- **Evaluation and analysis:** evaluated model performance across weather conditions (fog, rain, snow, and sand) and inference speed.
+- **Multi-seed analysis:** compiled results across multiple seeds using mean and standard deviation, and identified precision-recall trade-offs between weighted and unweighted models.
+- **Conclusions:** interpreted the experimental results in relation to the research question, including the finding that improvements observed in seed-108 results did not consistently hold across multiple seeds.
 
 ## References
 
