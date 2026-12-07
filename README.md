@@ -21,7 +21,7 @@ This project fine-tunes a COCO-pretrained **YOLOv8m** detector on the **DAWN** d
 9. [Getting Started](#getting-started)
 10. [Interactive Demo](#interactive-demo)
 11. [Repository Structure](#repository-structure)
-12. [Team](#team)
+12. [Team](#team-contributions)
 13. [References](#references)
 
 ---
@@ -285,7 +285,7 @@ dawn-yolov8-adverse-weather-detection/
 
 `results/multi_seed_summary.csv` contains the mean and standard deviation of mAP@50, mAP@50–95, precision, and recall for each configuration, along with the number of completed seeds and their values.
 
-## Team & Contributions
+## Team Contributions
 
 ### Samaah Abdullah
 - **Data preprocessing**: converted DAWN into YOLO format, mapped the six object classes to fixed class indices, created an 821/206 training-validation split, configured image resizing and augmentation, and calculated class weights to address class imbalance.
