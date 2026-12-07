@@ -292,9 +292,9 @@ dawn-yolov8-adverse-weather-detection/
 - **Interactive demo:** implemented the Gradio interface for uploading images, running one model or comparing all three side by side, and adjusting confidence and IoU thresholds.
 
 ### Mahak Mishra
-- **Class-weighted loss implementation:** modified the BCE term of the YOLOv8 classification loss to apply per-class weights controlled by the exponent α, leaving the box and DFL losses unchanged.
-- **Training and experiments:** fine-tuned COCO-pretrained YOLOv8m for the baseline (α = 0), inverse square-root (α = 0.5), and inverse-frequency (α = 1) configurations on a Tesla T4.
-- **Overall and rare-class results:** ran the seed-108 comparison of overall metrics (mAP@50, mAP@50–95, precision, recall) and the per-class results for bus, motorcycle, and bicycle.
+- **Class-weighted loss implementation:** modified the YOLOv8 classification loss (BCE term) to apply per-class weights controlled by the exponent α, leaving the box and DFL losses unchanged; cleaned up and verified the implementation.
+- **Training and experiments:** ran a short 3-epoch test, then the 50-epoch seed-108 runs on a Tesla T4 (~30 min each) for the baseline (α = 0), inverse square-root (α = 0.5), and inverse-frequency (α = 1) configurations; saved checkpoints and logs to Google Drive.
+- **Results:** produced the seed-108 overall metrics (mAP@50, mAP@50–95, precision, recall) and per-class metrics (mAP@50, precision, recall), exported to a CSV; identified the α = 0.5 vs. α = 1 trade-off on bus, motorcycle, and bicycle.
 
 ### Madeeha Khan
 - **Evaluation and analysis:** evaluated the models by weather condition (fog, rain, snow, sand), inference speed, and best-F1 confidence thresholds.
