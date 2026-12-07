@@ -288,8 +288,9 @@ dawn-yolov8-adverse-weather-detection/
 ## Team & Contributions
 
 ### Samaah Abdullah
-- **Data preprocessing:** converted DAWN images and annotations to YOLO format, mapped the six classes to fixed indices, created the 821 / 206 train/validation split, and set up resizing and augmentation.
-- **Interactive demo:** implemented the Gradio interface for uploading images, running one model or comparing all three side by side, and adjusting confidence and IoU thresholds.
+- **Data preprocessing**: Converted DAWN images and annotations into YOLO format, mapped the six object classes to fixed class indices, created an 821/206 training-validation split, configured image resizing and augmentation, and calculated class weights based on training-set class frequencies to address class imbalance.
+- **Model evaluation**: Evaluation implementation: Developed evaluate.py to evaluate model detection performance, analyze class-level results, and determine the best-F1 confidence thresholds.
+- **Interactive demo**: Developed a Gradio interface that allows users to upload images, run individual models or compare all three models side by side, and adjust confidence and IoU thresholds to explore detection results.
 
 ### Mahak Mishra
 - **Class-weighted loss implementation:** modified the YOLOv8 classification loss (BCE term) to apply per-class weights controlled by the exponent α, leaving the box and DFL losses unchanged; cleaned up and verified the implementation.
