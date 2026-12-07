@@ -194,7 +194,7 @@ All configurations share the same architecture; class weights affect training on
 
 ## Key Findings
 
-- The **baseline achieved the highest mean mAP@50 and mAP@50–95** across completed runs.
+- The **baseline had the highest mean mAP@50 and mAP@50–95**, although its mAP@50 was close to inverse-frequency weighting.
 - Class weighting **increased precision and reduced recall**, changing the precision–recall balance rather than improving overall detection.
 - **Rare-class gains were inconsistent**: weighting helped some classes in some runs but not reliably across classes or seeds.
 - Seed-to-seed variation was comparable to the differences between configurations, underscoring the need for repeated runs when evaluating imbalance methods on small datasets.
@@ -226,7 +226,7 @@ Overall, adjusting class weights alone was not sufficient to reliably address se
 - A CUDA-capable GPU is recommended for training (experiments used a Tesla T4)
 
 ```bash
-git clone https://github.com/<your-username>/dawn-yolov8-adverse-weather-detection.git
+git clone https://github.com/mahak-m/dawn-yolov8-adverse-weather-detection.git
 cd dawn-yolov8-adverse-weather-detection
 pip install -r requirements.txt
 ```
@@ -241,7 +241,7 @@ Open `notebooks/01_train_and_evaluate.ipynb` in Google Colab (T4 GPU recommended
 
 ## Interactive Demo
 
-A Gradio interface compares the three seed-108 models (baseline, inverse square-root, inverse frequency). Weights are included in `weights/`, so no external downloads are required.
+The Gradio interface compares the three seed-108 checkpoints: the baseline, inverse square-root, and inverse-frequency models. Weights are included in `weights/`, so no external downloads are required.
 
 **Features**
 
