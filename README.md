@@ -288,8 +288,8 @@ dawn-yolov8-adverse-weather-detection/
 ## Team & Contributions
 
 ### Samaah Abdullah
-- **Data preprocessing**: Converted DAWN images and annotations into YOLO format, mapped the six object classes to fixed class indices, created an 821/206 training-validation split, configured image resizing and augmentation, and calculated class weights based on training-set class frequencies to address class imbalance.
-- **Model evaluation**: Evaluation implementation: Developed evaluate.py to evaluate model detection performance, analyze class-level results, and determine the best-F1 confidence thresholds.
+- **Data preprocessing**: Converted DAWN into YOLO format, mapped the six object classes to fixed class indices, created an 821/206 training-validation split, configured image resizing and augmentation, and calculated class weights to address class imbalance.
+- **Evaluation implementation**: Developed evaluate.py to assess model detection performance, analyze class-level results, and determine the optimal confidence thresholds based on the best F1 scores.
 - **Interactive demo**: Developed a Gradio interface that allows users to upload images, run individual models or compare all three models side by side, and adjust confidence and IoU thresholds to explore detection results.
 
 ### Mahak Mishra
@@ -298,9 +298,9 @@ dawn-yolov8-adverse-weather-detection/
 - **Results:** produced the seed-108 overall metrics (mAP@50, mAP@50–95, precision, recall) and per-class metrics (mAP@50, precision, recall), exported to a CSV; identified the α = 0.5 vs. α = 1 trade-off on bus, motorcycle, and bicycle.
 
 ### Madeeha Khan
-- **Evaluation and analysis:** evaluated the models by weather condition (fog, rain, snow, sand), inference speed, and best-F1 confidence thresholds.
-- **Multi-seed analysis:** compiled results across seeds (mean ± std) and identified the precision–recall trade-off between weighted and unweighted models.
-- **Conclusions:** interpreted the results against the research question, including the finding that the seed-108 gains did not hold across seeds.
+- **Evaluation and analysis:** Evaluated model performance across weather conditions (fog, rain, snow, and sand) and inference speed.
+- **Multi-seed analysis:** Compiled results across multiple seeds using mean and standard deviation, and identified precision-recall trade-offs between weighted and unweighted models
+- **Conclusions:** Interpreted the experimental results in relation to the research question, including the finding that improvements observed in seed-108 results did not consistently hold across multiple seeds.
 
 ## References
 
