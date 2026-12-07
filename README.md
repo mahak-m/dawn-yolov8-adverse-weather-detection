@@ -285,13 +285,21 @@ dawn-yolov8-adverse-weather-detection/
 
 `results/multi_seed_summary.csv` contains the mean and standard deviation of mAP@50, mAP@50–95, precision, and recall for each configuration, along with the number of completed seeds and their values.
 
-## Team
+## Team & Contributions
 
-- Madeeha Khan
-- Mahak Mishra
-- Samaah Abdullah
+### Samaah Abdullah
+- **Data preprocessing:** converted DAWN images and annotations to YOLO format, mapped the six classes to fixed indices, created the 821 / 206 train/validation split, and set up resizing and augmentation.
+- **Interactive demo:** implemented the Gradio interface for uploading images, running one model or comparing all three side by side, and adjusting confidence and IoU thresholds.
 
-University of Toronto
+### Mahak Mishra
+- **Class-weighted loss implementation:** modified the BCE term of the YOLOv8 classification loss to apply per-class weights controlled by the exponent α, leaving the box and DFL losses unchanged.
+- **Training and experiments:** fine-tuned COCO-pretrained YOLOv8m for the baseline (α = 0), inverse square-root (α = 0.5), and inverse-frequency (α = 1) configurations on a Tesla T4.
+- **Overall and rare-class results:** ran the seed-108 comparison of overall metrics (mAP@50, mAP@50–95, precision, recall) and the per-class results for bus, motorcycle, and bicycle.
+
+### Madeeha Khan
+- **Evaluation and analysis:** evaluated the models by weather condition (fog, rain, snow, sand), inference speed, and best-F1 confidence thresholds.
+- **Multi-seed analysis:** compiled results across seeds (mean ± std) and identified the precision–recall trade-off between weighted and unweighted models.
+- **Conclusions:** interpreted the results against the research question, including the finding that the seed-108 gains did not hold across seeds.
 
 ## References
 
